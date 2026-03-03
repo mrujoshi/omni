@@ -1,6 +1,21 @@
 spring:
   application:
     name: omniagent
+  datasource:
+    url: jdbc:postgresql://localhost:5432/omniagent
+    username: ${DB_USERNAME:omniagent}
+    password: ${DB_PASSWORD:omniagent}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    properties:
+      hibernate:
+        format_sql: true
+
+app:
+  master-key: ${APP_MASTER_KEY:default-dev-master-key-32chars!}
 
 management:
   endpoints:
