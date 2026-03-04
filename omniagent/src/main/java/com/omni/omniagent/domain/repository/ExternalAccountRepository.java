@@ -14,4 +14,6 @@ public interface ExternalAccountRepository extends JpaRepository<ExternalAccount
     List<ExternalAccount> findByUserId(UUID userId);
 
     Optional<ExternalAccount> findByProviderEmail(String providerEmail);
+
+    Optional<ExternalAccount> findByProviderAndProviderEmail(String provider, String providerEmail);
 }

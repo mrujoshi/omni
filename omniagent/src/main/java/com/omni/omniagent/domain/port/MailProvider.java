@@ -1,0 +1,25 @@
+package com.omni.omniagent.domain.port;
+
+/**
+ * Strategy interface for provider-agnostic mail operations.
+ * Each mail provider (Gmail, Outlook, Zoho, IMAP, etc.) implements
+ * this interface so the core AI logic remains provider-agnostic.
+ *
+ * Stub for future mail-integration tasks — implementations will be
+ * added when mail read/compose features are built.
+ */
+public interface MailProvider {
+
+    /**
+     * @return the canonical provider name (e.g. "google", "microsoft")
+     */
+    String getProviderName();
+
+    /**
+     * Checks whether this strategy handles the given OAuth2 registration ID.
+     *
+     * @param registrationId the Spring Security OAuth2 client registration ID
+     * @return true if this provider handles the registration
+     */
+    boolean supports(String registrationId);
+}
