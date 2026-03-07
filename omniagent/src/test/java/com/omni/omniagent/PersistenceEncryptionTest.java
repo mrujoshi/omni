@@ -41,6 +41,9 @@ class PersistenceEncryptionTest {
         private AuditLogRepository auditLogRepository;
 
         @Autowired
+        private MailProviderRepository mailProviderRepository;
+
+        @Autowired
         private JdbcTemplate jdbcTemplate;
 
         // -----------------------------------------------------------------------
@@ -57,8 +60,13 @@ class PersistenceEncryptionTest {
                 user.setEmail("cipher@test.com");
                 userRepository.saveAndFlush(user);
 
+                MailProvider googleProvider = new MailProvider();
+                googleProvider.setId("GMAIL");
+                googleProvider.setAuthType("OAUTH2");
+                mailProviderRepository.saveAndFlush(googleProvider);
+
                 ExternalAccount account = new ExternalAccount();
-                account.setProvider("GMAIL");
+                account.setProvider(googleProvider);
                 account.setProviderEmail("cipher@gmail.com");
                 account.setEncryptedRefreshToken(plainRefreshToken);
                 account.setEncryptedAccessToken(plainAccessToken);
@@ -97,8 +105,13 @@ class PersistenceEncryptionTest {
                 user.setEmail("roundtrip@test.com");
                 userRepository.saveAndFlush(user);
 
+                MailProvider outlookProvider = new MailProvider();
+                outlookProvider.setId("OUTLOOK");
+                outlookProvider.setAuthType("OAUTH2");
+                mailProviderRepository.saveAndFlush(outlookProvider);
+
                 ExternalAccount account = new ExternalAccount();
-                account.setProvider("OUTLOOK");
+                account.setProvider(outlookProvider);
                 account.setProviderEmail("roundtrip@outlook.com");
                 account.setEncryptedRefreshToken(plainToken);
                 user.addExternalAccount(account);
@@ -123,13 +136,23 @@ class PersistenceEncryptionTest {
                 User user = new User();
                 user.setEmail("cascade-accounts@test.com");
 
+                MailProvider gProvider = new MailProvider();
+                gProvider.setId("GMAIL");
+                gProvider.setAuthType("OAUTH2");
+                mailProviderRepository.saveAndFlush(gProvider);
+
+                MailProvider oProvider = new MailProvider();
+                oProvider.setId("OUTLOOK");
+                oProvider.setAuthType("OAUTH2");
+                mailProviderRepository.saveAndFlush(oProvider);
+
                 ExternalAccount gmail = new ExternalAccount();
-                gmail.setProvider("GMAIL");
+                gmail.setProvider(gProvider);
                 gmail.setProviderEmail("cascade@gmail.com");
                 gmail.setEncryptedRefreshToken("token-1");
 
                 ExternalAccount outlook = new ExternalAccount();
-                outlook.setProvider("OUTLOOK");
+                outlook.setProvider(oProvider);
                 outlook.setProviderEmail("cascade@outlook.com");
                 outlook.setEncryptedRefreshToken("token-2");
 

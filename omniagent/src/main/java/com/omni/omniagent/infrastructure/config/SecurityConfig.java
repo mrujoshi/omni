@@ -2,7 +2,7 @@ package com.omni.omniagent.infrastructure.config;
 
 import com.omni.omniagent.infrastructure.oauth2.OAuth2LoginSuccessHandler;
 import lombok.RequiredArgsConstructor;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -15,14 +15,11 @@ import org.springframework.security.web.SecurityFilterChain;
  * PKCE is enabled automatically by Spring Security 6.x for
  * authorization_code grants when the client is configured as
  * a public or confidential client.
- *
- * This config is only active when OAuth2 client registrations are present
- * (i.e., not in test environments where OAuth2 is excluded).
  */
 @Configuration
 @EnableWebSecurity
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "spring.security.oauth2.client.registration.google", name = "client-id")
+@ConditionalOnExpression("${spring.security.oauth2-dynamic.enabled:false}")
 public class SecurityConfig {
 
         private final OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;

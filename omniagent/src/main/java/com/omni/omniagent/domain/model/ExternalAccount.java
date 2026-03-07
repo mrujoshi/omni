@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
  * OAuth tokens are encrypted at rest using AES-256-GCM.
  */
 @Entity
-@Table(name = "external_accounts", uniqueConstraints = @UniqueConstraint(columnNames = { "provider",
+@Table(name = "external_accounts", uniqueConstraints = @UniqueConstraint(columnNames = { "provider_id",
         "provider_email" }))
 @Getter
 @Setter
@@ -29,8 +29,9 @@ public class ExternalAccount {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Column(nullable = false, length = 50)
-    private String provider;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "provider_id", nullable = false)
+    private MailProvider provider;
 
     @Column(name = "provider_email", nullable = false)
     private String providerEmail;

@@ -23,6 +23,7 @@ import java.time.LocalDateTime;
 public class TokenStorageAdapter implements TokenStoragePort {
 
     private final ExternalAccountRepository externalAccountRepository;
+    private final com.omni.omniagent.domain.repository.MailProviderRepository mailProviderRepository;
 
     @Override
     @Transactional
@@ -30,11 +31,14 @@ public class TokenStorageAdapter implements TokenStoragePort {
             String accessToken, String refreshToken, LocalDateTime expiresAt) {
 
         ExternalAccount account = externalAccountRepository
-                .findByProviderAndProviderEmail(provider, providerEmail)
+                .findByProviderIdAndProviderEmail(provider, providerEmail)
                 .orElseGet(() -> {
                     log.info("Creating new external account: provider={}, email={}", provider, providerEmail);
+                    com.omni.omniagent.domain.model.MailProvider mailProvider = mailProviderRepository
+                            .findById(provider)
+                            .orElseThrow(() -> new IllegalArgumentException("Provider not found: " + provider));
                     ExternalAccount newAccount = new ExternalAccount();
-                    newAccount.setProvider(provider);
+                    newAccount.setProvider(mailProvider);
                     newAccount.setProviderEmail(providerEmail);
                     user.addExternalAccount(newAccount);
                     return newAccount;

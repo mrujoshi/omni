@@ -2,6 +2,7 @@ package com.omni.omniagent.domain.repository;
 
 import com.omni.omniagent.domain.model.ExternalAccount;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -15,5 +16,6 @@ public interface ExternalAccountRepository extends JpaRepository<ExternalAccount
 
     Optional<ExternalAccount> findByProviderEmail(String providerEmail);
 
-    Optional<ExternalAccount> findByProviderAndProviderEmail(String provider, String providerEmail);
+    @Query("SELECT e FROM ExternalAccount e WHERE e.provider.id = :providerId AND e.providerEmail = :providerEmail")
+    Optional<ExternalAccount> findByProviderIdAndProviderEmail(String providerId, String providerEmail);
 }

@@ -1,9 +1,10 @@
 package com.omni.omniagent.infrastructure.config;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
@@ -14,7 +15,8 @@ import org.springframework.security.web.SecurityFilterChain;
  * Permits all requests — no authentication required.
  */
 @Configuration
-@ConditionalOnMissingBean(name = "securityFilterChain")
+@EnableWebSecurity
+@ConditionalOnExpression("!${spring.security.oauth2-dynamic.enabled:false}")
 public class DefaultSecurityConfig {
 
     @Bean
