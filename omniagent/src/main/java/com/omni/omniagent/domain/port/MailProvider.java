@@ -22,4 +22,19 @@ public interface MailProvider {
      * @return true if this provider handles the registration
      */
     boolean supports(String registrationId);
+
+    /**
+     * Fetches emails from the inbox.
+     */
+    java.util.List<com.omni.omniagent.domain.model.EmailMessage> fetchInbox(String accessToken, int limit);
+
+    /**
+     * Searches emails.
+     */
+    java.util.List<com.omni.omniagent.domain.model.EmailMessage> searchEmails(String accessToken, String query);
+
+    /**
+     * Creates a draft.
+     */
+    com.omni.omniagent.domain.model.EmailMessage createDraft(String accessToken, String to, String body);
 }
