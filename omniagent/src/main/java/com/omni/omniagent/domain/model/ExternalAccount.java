@@ -63,4 +63,18 @@ public class ExternalAccount {
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
+
+    @Override
+    public String toString() {
+        return "ExternalAccount{" +
+                "id=" + id +
+                ", provider=" + (provider != null ? provider.getId() : "null") +
+                ", providerEmail='" + providerEmail + '\'' +
+                ", encryptedRefreshToken='[PROTECTED]'" +
+                ", encryptedAccessToken='[PROTECTED]'" +
+                ", tokenExpiresAt=" + tokenExpiresAt +
+                ", createdAt=" + createdAt +
+                ", updatedAt=" + updatedAt +
+                '}';
+    }
 }
