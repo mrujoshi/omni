@@ -1,13 +1,13 @@
 package com.omni.omniagent.infrastructure.persistence;
 
-import com.omni.omniagent.infrastructure.security.EncryptionServiceHolder;
-import com.omni.omniagent.infrastructure.security.EncryptionService;
+import com.omni.omniagent.infrastructure.security.SecretServiceHolder;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
 /**
  * JPA Attribute Converter that transparently encrypts/decrypts String fields
- * using AES-256-GCM via {@link EncryptionService}.
+ * using AES-256-GCM via
+ * {@link com.omni.omniagent.domain.service.SecretService}.
  */
 @Converter
 public class TokenEncryptionConverter implements AttributeConverter<String, String> {
@@ -17,7 +17,7 @@ public class TokenEncryptionConverter implements AttributeConverter<String, Stri
         if (attribute == null) {
             return null;
         }
-        return EncryptionServiceHolder.getInstance().encrypt(attribute);
+        return SecretServiceHolder.getInstance().encrypt(attribute);
     }
 
     @Override
@@ -25,6 +25,6 @@ public class TokenEncryptionConverter implements AttributeConverter<String, Stri
         if (dbData == null) {
             return null;
         }
-        return EncryptionServiceHolder.getInstance().decrypt(dbData);
+        return SecretServiceHolder.getInstance().decrypt(dbData);
     }
 }

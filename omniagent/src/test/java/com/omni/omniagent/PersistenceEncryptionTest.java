@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @DataJpaTest
 @ActiveProfiles("test")
 @ComponentScan(basePackages = {
+                "com.omni.omniagent.domain.service",
                 "com.omni.omniagent.infrastructure.security",
                 "com.omni.omniagent.infrastructure.persistence"
 })
