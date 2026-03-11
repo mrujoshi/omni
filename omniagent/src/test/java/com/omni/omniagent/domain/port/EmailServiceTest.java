@@ -44,7 +44,7 @@ class EmailServiceTest {
         // Then
         assertNotNull(result);
         assertEquals(1, result.size());
-        assertEquals("Test Subject", result.get(0).getSubject());
+        assertEquals("Test Subject", result.get(0).subject());
     }
 
     @Test
@@ -62,7 +62,7 @@ class EmailServiceTest {
         // Then
         assertNotNull(result);
         assertEquals(1, result.size());
-        assertEquals("Search Result", result.get(0).getSubject());
+        assertEquals("Search Result", result.get(0).subject());
     }
 
     @Test
@@ -80,7 +80,7 @@ class EmailServiceTest {
 
         // Then
         assertNotNull(result);
-        assertEquals("draft_123", result.getId());
-        assertEquals("Hello", result.getBody());
+        assertEquals("draft_123", result.id());
+        assertEquals("Hello", result.body());
     }
 }
