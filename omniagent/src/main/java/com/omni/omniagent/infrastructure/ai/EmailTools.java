@@ -26,9 +26,9 @@ public class EmailTools {
 
     @Tool(description = "Fetch the latest emails from the user's inbox. Returns a summary of emails with subject, from, and snippet. Use this to count emails or show inbox contents.")
     public Map<String, String> fetchInbox(
-            @ToolParam(description = "Maximum number of emails to fetch, defaults to 50", required = false) Integer limit) {
+            @ToolParam(description = "Maximum number of emails to fetch, defaults to 50", required = false) Object limit) {
         try {
-            int effectiveLimit = (limit == null || limit <= 0) ? 50 : limit;
+            int effectiveLimit = parseLimit(limit);
             List<EmailMessage> emails = emailService.fetchInbox(effectiveLimit);
 
             if (emails.isEmpty()) {
@@ -89,6 +89,24 @@ public class EmailTools {
         } catch (Exception e) {
             log.error("Failed to create draft", e);
             return Map.of("error", "Failed to create draft. The email service is currently unavailable.");
+        }
+    }
+
+    private int parseLimit(Object limit) {
+        if (limit == null)
+            return 50;
+        try {
+            double val;
+            if (limit instanceof Number n) {
+                val = n.doubleValue();
+            } else {
+                val = Double.parseDouble(limit.toString());
+            }
+            int result = (int) val;
+            return result <= 0 ? 50 : result;
+        } catch (Exception e) {
+            log.warn("Invalid limit value: {}, using default 50", limit);
+            return 50;
         }
     }
 }

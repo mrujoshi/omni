@@ -89,15 +89,18 @@ public class EmailServiceImpl implements EmailService {
 
         if (principal instanceof OidcUser oidcUser) {
             String email = oidcUser.getEmail();
-            if (email != null) return email;
+            if (email != null)
+                return email;
         }
 
         if (principal instanceof OAuth2User oauth2User) {
             Object email = oauth2User.getAttribute("email");
-            if (email != null) return email.toString();
+            if (email != null)
+                return email.toString();
 
             Object preferred = oauth2User.getAttribute("preferred_username");
-            if (preferred != null) return preferred.toString();
+            if (preferred != null)
+                return preferred.toString();
         }
 
         throw new IllegalStateException(

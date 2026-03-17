@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 
+import com.omni.omniagent.infrastructure.ai.EmailTools;
 import com.omni.omniagent.infrastructure.ai.PiiFilterAdvisor;
 
 /**
@@ -56,8 +57,8 @@ public class AiConfig {
         @Primary
         public ChatClient chatClient(
                         VertexAiGeminiChatModel geminiChatModel,
-                        com.omni.omniagent.infrastructure.ai.PiiFilterAdvisor piiFilterAdvisor,
-                        com.omni.omniagent.infrastructure.ai.EmailTools emailTools) {
+                        PiiFilterAdvisor piiFilterAdvisor,
+                        EmailTools emailTools) {
 
                 return ChatClient.builder(geminiChatModel)
                                 .defaultSystem(SYSTEM_PROMPT)

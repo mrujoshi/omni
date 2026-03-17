@@ -30,12 +30,15 @@ public class PiiFilterAdvisor implements CallAroundAdvisor {
         ChatResponse chatResponse = advisedResponse.response();
         List<Generation> filteredGenerations = chatResponse.getResults().stream()
                 .map(generation -> {
-                    String content = generation.getOutput().getText();
+                    org.springframework.ai.chat.messages.AssistantMessage assistantMessage = generation.getOutput();
+                    String content = assistantMessage.getText();
                     String filteredContent = filterPii(content);
 
-                    org.springframework.ai.chat.messages.AssistantMessage assistantMessage = new org.springframework.ai.chat.messages.AssistantMessage(
-                            filteredContent, generation.getOutput().getMetadata());
-                    return new Generation(assistantMessage, generation.getMetadata());
+                    org.springframework.ai.chat.messages.AssistantMessage filteredMessage = new org.springframework.ai.chat.messages.AssistantMessage(
+                            filteredContent,
+                            assistantMessage.getMetadata(),
+                            assistantMessage.getToolCalls());
+                    return new Generation(filteredMessage, generation.getMetadata());
                 })
                 .collect(Collectors.toList());
 
