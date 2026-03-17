@@ -18,4 +18,7 @@ public interface ExternalAccountRepository extends JpaRepository<ExternalAccount
 
     @Query("SELECT e FROM ExternalAccount e WHERE e.provider.id = :providerId AND e.providerEmail = :providerEmail")
     Optional<ExternalAccount> findByProviderIdAndProviderEmail(String providerId, String providerEmail);
+
+    @Query("SELECT e FROM ExternalAccount e WHERE e.provider.id = :providerId AND e.user.email = :userEmail")
+    Optional<ExternalAccount> findByProviderIdAndUserEmail(String providerId, String userEmail);
 }

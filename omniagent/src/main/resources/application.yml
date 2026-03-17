@@ -23,7 +23,7 @@ spring:
       ai:
         gemini:
           project-id: ${VERTEX_AI_PROJECT_ID:your-actual-project-id}
-          location: ${VERTEX_AI_LOCATION:us-central1}
+          location: ${VERTEX_AI_LOCATION:europe-west1}
           credentials-uri: file:${GOOGLE_APPLICATION_CREDENTIALS:/Users/rupesh/Omni/omniagent/loyal-polymer-259407-07636167dd02.json}
 
           chat:

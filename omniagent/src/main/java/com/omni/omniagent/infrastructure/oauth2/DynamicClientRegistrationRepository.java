@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class DynamicClientRegistrationRepository implements ClientRegistrationRepository {
+public class DynamicClientRegistrationRepository implements ClientRegistrationRepository, Iterable<ClientRegistration> {
 
     private final MailProviderRepository providerRepository;
 
@@ -42,6 +42,19 @@ public class DynamicClientRegistrationRepository implements ClientRegistrationRe
             throw new IllegalArgumentException("Provider is not an OAuth2 provider: " + registrationId);
         }
 
+        return toClientRegistration(provider);
+    }
+
+    @Override
+    public java.util.Iterator<ClientRegistration> iterator() {
+        log.debug("Discovering all available OAuth2 client registrations");
+        return providerRepository.findAll().stream()
+                .filter(p -> "OAUTH2".equalsIgnoreCase(p.getAuthType()))
+                .map(this::toClientRegistration)
+                .iterator();
+    }
+
+    private ClientRegistration toClientRegistration(MailProvider provider) {
         Set<String> scopes = Set.of();
         if (provider.getScopes() != null && !provider.getScopes().isEmpty()) {
             scopes = Arrays.stream(provider.getScopes().split("[,\\s]+"))

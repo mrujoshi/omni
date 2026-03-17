@@ -1,0 +1,94 @@
+package com.omni.omniagent.infrastructure.ai;
+
+import com.omni.omniagent.domain.model.EmailMessage;
+import com.omni.omniagent.domain.port.EmailService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * AI-callable tools that expose email operations to the LLM.
+ *
+ * Returns Map&lt;String, String&gt; because Vertex AI's protobuf Struct parser
+ * requires tool results to be JSON objects (maps), not plain strings.
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class EmailTools {
+
+    private final EmailService emailService;
+
+    @Tool(description = "Fetch the latest emails from the user's inbox. Returns a summary of emails with subject, from, and snippet. Use this to count emails or show inbox contents.")
+    public Map<String, String> fetchInbox(
+            @ToolParam(description = "Maximum number of emails to fetch, defaults to 50", required = false) Integer limit) {
+        try {
+            int effectiveLimit = (limit == null || limit <= 0) ? 50 : limit;
+            List<EmailMessage> emails = emailService.fetchInbox(effectiveLimit);
+
+            if (emails.isEmpty()) {
+                return Map.of("count", "0", "result", "The inbox is empty. There are 0 emails.");
+            }
+
+            StringBuilder sb = new StringBuilder();
+            sb.append("Found ").append(emails.size()).append(" emails in the inbox:\n\n");
+            for (int i = 0; i < emails.size(); i++) {
+                EmailMessage email = emails.get(i);
+                sb.append(i + 1).append(". ");
+                sb.append("Subject: ").append(email.subject() != null ? email.subject() : "(no subject)");
+                sb.append(" | From: ").append(email.from() != null ? email.from() : "unknown");
+                sb.append(" | Snippet: ").append(email.snippet() != null ? email.snippet() : "");
+                sb.append("\n");
+            }
+            return Map.of("count", String.valueOf(emails.size()), "result", sb.toString());
+        } catch (Exception e) {
+            log.error("Failed to fetch inbox", e);
+            return Map.of("error", "Failed to fetch inbox. The email service is currently unavailable.");
+        }
+    }
+
+    @Tool(description = "Search for emails matching a query string. Supports queries like 'from:someone', 'subject:keyword', or free-text search.")
+    public Map<String, String> searchEmails(
+            @ToolParam(description = "The search query, e.g. 'from:boss', 'subject:urgent', or free text") String query) {
+        try {
+            List<EmailMessage> emails = emailService.searchEmails(query);
+
+            if (emails.isEmpty()) {
+                return Map.of("count", "0", "result", "No emails found matching query: " + query);
+            }
+
+            StringBuilder sb = new StringBuilder();
+            sb.append("Found ").append(emails.size()).append(" emails matching '").append(query).append("':\n\n");
+            for (int i = 0; i < emails.size(); i++) {
+                EmailMessage email = emails.get(i);
+                sb.append(i + 1).append(". ");
+                sb.append("Subject: ").append(email.subject() != null ? email.subject() : "(no subject)");
+                sb.append(" | From: ").append(email.from() != null ? email.from() : "unknown");
+                sb.append(" | Snippet: ").append(email.snippet() != null ? email.snippet() : "");
+                sb.append("\n");
+            }
+            return Map.of("count", String.valueOf(emails.size()), "result", sb.toString());
+        } catch (Exception e) {
+            log.error("Failed to search emails", e);
+            return Map.of("error", "Failed to search emails. The email service is currently unavailable.");
+        }
+    }
+
+    @Tool(description = "Create a draft email with a recipient and body text.")
+    public Map<String, String> createDraft(
+            @ToolParam(description = "Recipient email address") String to,
+            @ToolParam(description = "Email body content") String body) {
+        try {
+            EmailMessage draft = emailService.createDraft(to, body);
+            return Map.of("result", "Draft created successfully. To: " + to + ", Subject: " + draft.subject());
+        } catch (Exception e) {
+            log.error("Failed to create draft", e);
+            return Map.of("error", "Failed to create draft. The email service is currently unavailable.");
+        }
+    }
+}

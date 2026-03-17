@@ -33,7 +33,6 @@ public class SecurityConfig {
                                                                 "/actuator/**",
                                                                 "/ws-chat/**",
                                                                 "/api/v1/auth/status",
-                                                                "/api/v1/chat",
                                                                 "/error")
                                                 .permitAll()
                                                 // All other requests require authentication

@@ -1,13 +1,19 @@
 package com.omni.omniagent.domain.port;
 
 import com.omni.omniagent.domain.model.EmailMessage;
+import com.omni.omniagent.domain.model.ExternalAccount;
+import com.omni.omniagent.domain.repository.ExternalAccountRepository;
 import com.omni.omniagent.domain.service.EmailServiceImpl;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
+import org.springframework.security.oauth2.core.user.OAuth2User;
 
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -21,11 +27,36 @@ class EmailServiceTest {
 
     private EmailService emailService;
     private MailProvider mailProvider;
+    private ExternalAccountRepository externalAccountRepository;
 
     @BeforeEach
     void setUp() {
         mailProvider = Mockito.mock(MailProvider.class);
-        emailService = new EmailServiceImpl(Collections.singletonList(mailProvider));
+        externalAccountRepository = Mockito.mock(ExternalAccountRepository.class);
+        emailService = new EmailServiceImpl(
+                Collections.singletonList(mailProvider),
+                externalAccountRepository);
+
+        // Set up a mock authenticated user in the SecurityContext
+        Map<String, Object> attributes = new HashMap<>();
+        attributes.put("sub", "12345");
+        attributes.put("email", "test@example.com");
+        OAuth2User oauth2User = new DefaultOAuth2User(
+                Collections.emptyList(), attributes, "sub");
+        TestingAuthenticationToken auth = new TestingAuthenticationToken(oauth2User, null);
+        auth.setAuthenticated(true);
+        SecurityContextHolder.getContext().setAuthentication(auth);
+
+        // Mock the ExternalAccount lookup
+        ExternalAccount account = Mockito.mock(ExternalAccount.class);
+        when(account.getEncryptedAccessToken()).thenReturn("real-access-token");
+        when(externalAccountRepository.findByProviderIdAndUserEmail("google", "test@example.com"))
+                .thenReturn(Optional.of(account));
+    }
+
+    @AfterEach
+    void tearDown() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test
