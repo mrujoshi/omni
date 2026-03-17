@@ -1,4 +1,18 @@
 spring:
+  ai:
+    openai:
+      api-key: dummy-key-for-tests
+    vertex:
+      ai:
+        project-id: omniagent-dummy-project
+        location: us-central1
+        gemini:
+          project-id: omniagent-dummy-project
+          location: us-central1
+          chat:
+            options:
+              model: gemini-1.5-pro
+
   datasource:
     url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1
     driver-class-name: org.h2.Driver
@@ -16,3 +30,6 @@ spring:
 
 app:
   master-key: test-master-key-must-be-32chars!
+  ai:
+    provider: openai
+

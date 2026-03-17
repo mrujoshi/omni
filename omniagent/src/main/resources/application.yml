@@ -1,5 +1,8 @@
 spring:
+  autoconfigure:
+    exclude: org.springframework.ai.autoconfigure.openai.OpenAiAutoConfiguration
   application:
+
     name: omniagent
   datasource:
     url: jdbc:postgresql://localhost:5433/omniagent
@@ -9,17 +12,28 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: true
-    database-platform: org.hibernate.dialect.PostgreSQLDialect
     properties:
       hibernate:
         format_sql: true
   security:
-    # Dynamic OAuth2 configuration
     oauth2-dynamic:
       enabled: ${OAUTH2_ENABLED:false}
+  ai:
+    vertex:
+      ai:
+        gemini:
+          project-id: ${VERTEX_AI_PROJECT_ID:your-actual-project-id}
+          location: ${VERTEX_AI_LOCATION:us-central1}
+          credentials-uri: file:${GOOGLE_APPLICATION_CREDENTIALS:/Users/rupesh/Omni/omniagent/loyal-polymer-259407-07636167dd02.json}
 
+          chat:
+            options:
+              model: gemini-2.5-flash
+              temperature: 0.7
 app:
   master-key: ${APP_MASTER_KEY:default-dev-master-key-32chars!}
+  ai:
+    provider: ${AI_PROVIDER:google-ai} # options: openai, google-ai
 
 management:
   endpoints:
@@ -29,6 +43,10 @@ management:
   endpoint:
     health:
       show-details: always
+  health:
+    ai:
+      enabled: false
+
 
 logging:
   pattern:
@@ -36,4 +54,5 @@ logging:
   level:
     com.omni.omniagent: DEBUG
     org.springframework.security: DEBUG
+
 
