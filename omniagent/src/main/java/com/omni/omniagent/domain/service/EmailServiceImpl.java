@@ -31,22 +31,36 @@ public class EmailServiceImpl implements EmailService {
     @Override
     public List<EmailMessage> fetchInbox(int limit) {
         MailProvider provider = getPrimaryProvider();
-        String accessToken = resolveAccessToken();
+        String accessToken = getAccessTokenForCurrentUser();
         return provider.fetchInbox(accessToken, limit);
     }
 
     @Override
     public List<EmailMessage> searchEmails(String query) {
         MailProvider provider = getPrimaryProvider();
-        String accessToken = resolveAccessToken();
+        String accessToken = getAccessTokenForCurrentUser();
         return provider.searchEmails(accessToken, query);
     }
 
     @Override
     public EmailMessage createDraft(String to, String body) {
         MailProvider provider = getPrimaryProvider();
-        String accessToken = resolveAccessToken();
+        String accessToken = getAccessTokenForCurrentUser();
         return provider.createDraft(accessToken, to, body);
+    }
+
+    @Override
+    public com.omni.omniagent.domain.model.DeletionResult previewBulkDelete(String categoryQuery) {
+        MailProvider provider = getPrimaryProvider();
+        String accessToken = getAccessTokenForCurrentUser();
+        return provider.previewBulkDelete(accessToken, categoryQuery);
+    }
+
+    @Override
+    public com.omni.omniagent.domain.model.DeletionResult executeBulkDelete(String batchId) {
+        MailProvider provider = getPrimaryProvider();
+        String accessToken = getAccessTokenForCurrentUser();
+        return provider.executeBulkDelete(accessToken, batchId);
     }
 
     /**
@@ -54,7 +68,7 @@ public class EmailServiceImpl implements EmailService {
      * Looks up their Google ExternalAccount in the database and returns
      * the decrypted access token (decryption handled by JPA converter).
      */
-    private String resolveAccessToken() {
+    private String getAccessTokenForCurrentUser() {
         String userEmail = getAuthenticatedUserEmail();
         log.debug("Resolving access token for user: {}", userEmail);
 

@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "loyal-polymer-259407",
+  "private_key_id": "07636167dd020a5960487833c97506db558bd4f0",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC0xyRJobIpsxAI\nJruLL9dk5lVXptK986MKQJ/iyg8pjVtRDxikDVcm7U0WQMU/IXeF2Yc0I9l5KlQV\nk1jAVJCYB4eB2iIS1KVmp5fLhW1wJqDsHC8fIa3AHelRL9nfoFGFJmqPqz42TnG3\neKB9qjyEPLrVKBuAhumXW0XJh7vJ+RA7Y899P4e4PN4klI2owaQNmO8R8s45ECUb\n9HVOuhHK+Tt/pThWd2GYe43qlLL0b2IjC6WeiLcqed+1VRCX1kwfl83CZ7gOUnOV\no2tZu5hHRJuHLEv+VdKFy6jC6ZyvNQvZj1nyFEyVWKm7Y0Y4sgK5SZuYODmHyF/U\nYR/1g//jAgMBAAECggEADsagKVc1ZWx6CPsxemTvVBNHh8yI48xq18cEdS2oI5tR\nisSTHQWXdAUSt0OVW7Lz6VV9qZNXOSzD2/zuf3np/6MjPkfYCnX7DEhH2J4P8zS/\nvndnRUIkHinTt4u+YSWMxDdUSmiSwy7njeQm1LP6EkzscHPAxmFAl9shTyGbBcev\nN72lNyv4iMxGY/9G30YluHzkQbFD6MBFcYm32XBEFtyQrfhr8NFBIflEu3EaC/Cl\n47K8FvmorR7k4d9eRwnv13ToN6PYxS8qNpsdWdQTC0Nkzt9yqFtAhVJTV8XP/+6H\nJIZTsxewnDl8uySNzPBsMg5dRBcC9MhPzRQWHbIIwQKBgQDfMB1HHJNlGhiB4Wn8\n37Hw0PZaL2yWRROUwordU0CragIeucedO3eTcJcCzhLxFFw8wYibp8awE8hGBd9b\n/gaHBqPZnJwzEj6NhEKpQyGakQkvPPSjzC3O0z7PWQ9RqOZsWTEE0ZH0Q3IZAVYM\nwtGd3W9QsCKpGhCFo9YCszq0sQKBgQDPWuLDaHw7HRmI4tXvIVSJBeayIwhzsOEn\niXdrKbLNrkJ8EwLjFUVcARll9bVlXbMofJhtclNL/2yXEWtPzmc5m91ArrqU9hdO\nAhXKzgzvLuYxRXU78WNULosIh9eQXZR5UGFAw5GvJOingkQbaIQqwQf7M5SjVO8J\n8ipsid6y0wKBgG1F6l/Bvuy2LR+SFMlpYH6uYJ9hLsIYCfFAmqqoMzZ5zZXrka8K\nyY3Xhygpax67wDlC7DaBm4bj+J9ICsbIhbugZaKKyfM7UIMLKXQj2RULQ7rsFj8I\nHblwtgTg7t4lWsPbm2NnlBVK3Fcfz1iqHeUz4GdaBW5Tw5ka0RI7XFfRAoGBAIno\nFXcHD9C0+t2al9Qx46o6HYOOXzmqgySrfZvtILlA04D3l+z1oaqeJIk2UI15MwWT\nUEFCTvn1iAA1Gpz6Vpbu/cjeLMOTpE5CfsHiJqIRHBHa8yyJz5kWV2u2BP1D79J7\nTiMnrsXAk2eM8MUVzwksVqWQWaQDgfOoduS3EUD3AoGAO+PqmldQ+0xHuYgFavuV\nz6ma5WDkqP8B+upoxoUHJ8VSJkYaqvMAp6R6il3Wq3eEAwE+Okk84ntTQOa03Jyy\nN8T0NdHObGAKJuO61L8cegyeoUjuyz+Y6wV3aPvDDiXmA9JUcmgLfQPAsOQ5on58\nSkvZU3z9u3yeRQMiMQf5/9g=\n-----END PRIVATE KEY-----\n",
+  "client_email": "vertex-ai@loyal-polymer-259407.iam.gserviceaccount.com",
+  "client_id": "107152964478805431427",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/vertex-ai%40loyal-polymer-259407.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}

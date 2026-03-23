@@ -5,12 +5,14 @@ import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.JsonFactory;
 import com.google.api.client.json.gson.GsonFactory;
 import com.google.api.services.gmail.Gmail;
+import com.google.api.services.gmail.model.BatchModifyMessagesRequest;
 import com.google.api.services.gmail.model.ListMessagesResponse;
 import com.google.api.services.gmail.model.Message;
 import com.google.api.services.gmail.model.MessagePartHeader;
 import com.google.auth.http.HttpCredentialsAdapter;
 import com.google.auth.oauth2.AccessToken;
 import com.google.auth.oauth2.GoogleCredentials;
+import com.omni.omniagent.domain.model.DeletionResult;
 import com.omni.omniagent.domain.model.EmailMessage;
 import com.omni.omniagent.domain.port.MailProvider;
 import com.omni.omniagent.domain.service.SecretService;
@@ -20,9 +22,11 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -38,6 +42,9 @@ public class GmailAdapter implements MailProvider {
     private final SecretService secretService;
     private final JsonFactory JSON_FACTORY = GsonFactory.getDefaultInstance();
     private static final String REGISTRATION_ID = "google";
+
+    // In-memory cache for bulk deletion batches
+    private final Map<String, List<String>> batchCache = new ConcurrentHashMap<>();
 
     @Override
     public String getProviderName() {
@@ -109,6 +116,60 @@ public class GmailAdapter implements MailProvider {
                     .build();
         } catch (Exception e) {
             throw new RuntimeException("Gmail draft creation failed", e);
+        }
+    }
+
+    @Override
+    public DeletionResult previewBulkDelete(String accessToken, String query) {
+        Gmail service = createGmailService(accessToken);
+        try {
+            ListMessagesResponse response = service.users().messages().list("me")
+                    .setQ(translateToGoogleQuery(query))
+                    .setMaxResults(1000L) // Limit preview to 1000 for safety
+                    .execute();
+
+            List<String> ids = new ArrayList<>();
+            if (response.getMessages() != null) {
+                for (Message m : response.getMessages()) {
+                    ids.add(m.getId());
+                }
+            }
+
+            String batchId = UUID.randomUUID().toString();
+            batchCache.put(batchId, ids);
+
+            return new DeletionResult(ids.size(), query, false, batchId);
+        } catch (IOException e) {
+            throw new RuntimeException("Gmail bulk delete preview failed", e);
+        }
+    }
+
+    @Override
+    public DeletionResult executeBulkDelete(String accessToken, String batchId) {
+        List<String> ids = batchCache.remove(batchId);
+        if (ids == null || ids.isEmpty()) {
+            return new DeletionResult(0, "Unknown", true, batchId);
+        }
+
+        Gmail service = createGmailService(accessToken);
+        try {
+            // Process in batches of 1000 (Google's limit for batchModify)
+            int batchSize = 1000;
+            for (int i = 0; i < ids.size(); i += batchSize) {
+                int end = Math.min(ids.size(), i + batchSize);
+                List<String> subList = ids.subList(i, end);
+
+                BatchModifyMessagesRequest request = new BatchModifyMessagesRequest()
+                        .setIds(subList)
+                        .setAddLabelIds(List.of("TRASH"))
+                        .setRemoveLabelIds(List.of("INBOX"));
+
+                service.users().messages().batchModify("me", request).execute();
+            }
+
+            return new DeletionResult(ids.size(), "Categorized Deletion", true, batchId);
+        } catch (IOException e) {
+            throw new RuntimeException("Gmail bulk delete execution failed", e);
         }
     }
 

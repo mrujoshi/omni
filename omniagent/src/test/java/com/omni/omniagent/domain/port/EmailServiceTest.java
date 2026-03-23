@@ -114,4 +114,36 @@ class EmailServiceTest {
         assertEquals("draft_123", result.id());
         assertEquals("Hello", result.body());
     }
+
+    @Test
+    void shouldPreviewBulkDelete() {
+        // Given
+        com.omni.omniagent.domain.model.DeletionResult preview = 
+            new com.omni.omniagent.domain.model.DeletionResult(5, "query", false, "batch-123");
+        when(mailProvider.previewBulkDelete(anyString(), anyString())).thenReturn(preview);
+
+        // When
+        com.omni.omniagent.domain.model.DeletionResult result = emailService.previewBulkDelete("query");
+
+        // Then
+        assertNotNull(result);
+        assertEquals(5, result.count());
+        assertEquals("batch-123", result.batchId());
+    }
+
+    @Test
+    void shouldExecuteBulkDelete() {
+        // Given
+        com.omni.omniagent.domain.model.DeletionResult execution = 
+            new com.omni.omniagent.domain.model.DeletionResult(5, "Categorized Deletion", true, "batch-123");
+        when(mailProvider.executeBulkDelete(anyString(), anyString())).thenReturn(execution);
+
+        // When
+        com.omni.omniagent.domain.model.DeletionResult result = emailService.executeBulkDelete("batch-123");
+
+        // Then
+        assertNotNull(result);
+        assertTrue(result.confirmed());
+        assertEquals(5, result.count());
+    }
 }

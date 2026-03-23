@@ -79,16 +79,35 @@ public class EmailTools {
         }
     }
 
-    @Tool(description = "Create a draft email with a recipient and body text.")
-    public Map<String, String> createDraft(
-            @ToolParam(description = "Recipient email address") String to,
-            @ToolParam(description = "Email body content") String body) {
+    @Tool(description = "Stage 1: Calculate how many emails match a category for deletion. This is a PREVIEW. It does not delete anything. It returns a count and a batchId.")
+    public Map<String, String> previewBulkDelete(
+            @ToolParam(description = "The search query or category to delete, e.g. 'from:Lenskart'") String query) {
         try {
-            EmailMessage draft = emailService.createDraft(to, body);
-            return Map.of("result", "Draft created successfully. To: " + to + ", Subject: " + draft.subject());
+            com.omni.omniagent.domain.model.DeletionResult result = emailService.previewBulkDelete(query);
+            return Map.of(
+                    "count", String.valueOf(result.count()),
+                    "batchId", result.batchId(),
+                    "category", result.category(),
+                    "message", "Found " + result.count() + " emails matching '" + query + "'. " +
+                            "Would you like me to move them to the Trash? Please confirm (Yes/No).");
         } catch (Exception e) {
-            log.error("Failed to create draft", e);
-            return Map.of("error", "Failed to create draft. The email service is currently unavailable.");
+            log.error("Failed to preview bulk delete", e);
+            return Map.of("error", "Failed to preview deletion. The email service is currently unavailable.");
+        }
+    }
+
+    @Tool(description = "Stage 2: Actually execute the deletion (move to Trash) AFTER user confirmation. Requires a batchId from Stage 1.")
+    public Map<String, String> executeBulkDelete(
+            @ToolParam(description = "The batchId received from the preview step") String batchId) {
+        try {
+            com.omni.omniagent.domain.model.DeletionResult result = emailService.executeBulkDelete(batchId);
+            return Map.of(
+                    "count", String.valueOf(result.count()),
+                    "result", "Successfully moved " + result.count() + " emails to the Trash.",
+                    "confirmed", String.valueOf(result.confirmed()));
+        } catch (Exception e) {
+            log.error("Failed to execute bulk delete", e);
+            return Map.of("error", "Failed to execute deletion. The email service encountered an error.");
         }
     }
 

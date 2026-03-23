@@ -37,4 +37,14 @@ public interface MailProvider {
      * Creates a draft.
      */
     com.omni.omniagent.domain.model.EmailMessage createDraft(String accessToken, String to, String body);
+
+    /**
+     * Stage 1: Calculate how many emails match the query.
+     */
+    com.omni.omniagent.domain.model.DeletionResult previewBulkDelete(String accessToken, String query);
+
+    /**
+     * Stage 2: Execute bulk move to trash.
+     */
+    com.omni.omniagent.domain.model.DeletionResult executeBulkDelete(String accessToken, String batchId);
 }

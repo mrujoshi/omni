@@ -36,4 +36,21 @@ public interface EmailService {
      * @return the created EmailMessage (draft)
      */
     EmailMessage createDraft(String to, String body);
+
+    /**
+     * Stage 1: Calculate how many emails match the category for deletion.
+     * Generates a temporary batchId for confirmed execution.
+     *
+     * @param categoryQuery the search query or natural language description
+     * @return DeletionResult with count and batchId
+     */
+    com.omni.omniagent.domain.model.DeletionResult previewBulkDelete(String categoryQuery);
+
+    /**
+     * Stage 2: Actually execute the deletion (move to trash) after user confirmation.
+     *
+     * @param batchId the ID generated during preview
+     * @return final DeletionResult
+     */
+    com.omni.omniagent.domain.model.DeletionResult executeBulkDelete(String batchId);
 }
