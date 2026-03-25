@@ -26,7 +26,7 @@ public interface MailProvider {
     /**
      * Fetches emails from the inbox.
      */
-    java.util.List<com.omni.omniagent.domain.model.EmailMessage> fetchInbox(String accessToken, int limit);
+    java.util.List<com.omni.omniagent.domain.model.EmailMessage> fetchInbox(String accessToken, int limit, Boolean unreadOnly);
 
     /**
      * Searches emails.

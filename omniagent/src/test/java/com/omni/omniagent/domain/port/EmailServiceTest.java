@@ -67,15 +67,53 @@ class EmailServiceTest {
                 .subject("Test Subject")
                 .from("sender@example.com")
                 .build();
-        when(mailProvider.fetchInbox(anyString(), anyInt())).thenReturn(List.of(msg));
+        when(mailProvider.fetchInbox(anyString(), anyInt(), Mockito.nullable(Boolean.class))).thenReturn(List.of(msg));
 
         // When
-        List<EmailMessage> result = emailService.fetchInbox(10);
+        List<EmailMessage> result = emailService.fetchInbox(10, null);
 
         // Then
         assertNotNull(result);
         assertEquals(1, result.size());
         assertEquals("Test Subject", result.get(0).subject());
+    }
+
+    @Test
+    void shouldFetchUnreadEmailsOnly() {
+        // Given
+        EmailMessage msg = EmailMessage.builder()
+                .id("2")
+                .subject("Unread Email")
+                .isRead(false)
+                .build();
+        when(mailProvider.fetchInbox(anyString(), anyInt(), Mockito.eq(true))).thenReturn(List.of(msg));
+
+        // When
+        List<EmailMessage> result = emailService.fetchInbox(5, true);
+
+        // Then
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals("Unread Email", result.get(0).subject());
+    }
+
+    @Test
+    void shouldFetchReadEmailsOnly() {
+        // Given
+        EmailMessage msg = EmailMessage.builder()
+                .id("3")
+                .subject("Read Email")
+                .isRead(true)
+                .build();
+        when(mailProvider.fetchInbox(anyString(), anyInt(), Mockito.eq(false))).thenReturn(List.of(msg));
+
+        // When
+        List<EmailMessage> result = emailService.fetchInbox(5, false);
+
+        // Then
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals("Read Email", result.get(0).subject());
     }
 
     @Test

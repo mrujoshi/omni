@@ -16,9 +16,10 @@ public interface EmailService {
      * Fetches the latest emails from the inbox.
      *
      * @param limit maximum number of emails to fetch
+     * @param unreadOnly true for only unread, false for only read, null for both
      * @return a list of EmailMessage DTOs
      */
-    List<EmailMessage> fetchInbox(int limit);
+    List<EmailMessage> fetchInbox(int limit, Boolean unreadOnly);
 
     /**
      * Searches for emails matching the given query.

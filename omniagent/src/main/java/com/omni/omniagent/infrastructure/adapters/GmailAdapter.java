@@ -57,12 +57,18 @@ public class GmailAdapter implements MailProvider {
     }
 
     @Override
-    public List<EmailMessage> fetchInbox(String accessToken, int limit) {
+    public List<EmailMessage> fetchInbox(String accessToken, int limit, Boolean unreadOnly) {
         Gmail service = createGmailService(accessToken);
         try {
+            String q = "label:INBOX";
+            if (Boolean.TRUE.equals(unreadOnly)) {
+                q += " is:unread";
+            } else if (Boolean.FALSE.equals(unreadOnly)) {
+                q += " is:read";
+            }
             ListMessagesResponse response = service.users().messages().list("me")
                     .setMaxResults((long) limit)
-                    .setQ("label:INBOX")
+                    .setQ(q)
                     .execute();
 
             if (response.getMessages() == null) {
@@ -178,6 +184,8 @@ public class GmailAdapter implements MailProvider {
         String subject = getHeader(googleMsg, "Subject");
         String dateStr = getHeader(googleMsg, "Date");
 
+        boolean isRead = googleMsg.getLabelIds() == null || !googleMsg.getLabelIds().contains("UNREAD");
+
         return EmailMessage.builder()
                 .id(googleMsg.getId())
                 .threadId(googleMsg.getThreadId())
@@ -186,6 +194,8 @@ public class GmailAdapter implements MailProvider {
                 .snippet(googleMsg.getSnippet())
                 .body(extractBody(googleMsg))
                 .sentAt(parseDate(dateStr))
+                .isRead(isRead)
+                .labels(googleMsg.getLabelIds())
                 .build();
     }
 

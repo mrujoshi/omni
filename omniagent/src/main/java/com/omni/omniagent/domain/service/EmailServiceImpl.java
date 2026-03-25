@@ -29,10 +29,10 @@ public class EmailServiceImpl implements EmailService {
     private final ExternalAccountRepository externalAccountRepository;
 
     @Override
-    public List<EmailMessage> fetchInbox(int limit) {
+    public List<EmailMessage> fetchInbox(int limit, Boolean unreadOnly) {
         MailProvider provider = getPrimaryProvider();
         String accessToken = getAccessTokenForCurrentUser();
-        return provider.fetchInbox(accessToken, limit);
+        return provider.fetchInbox(accessToken, limit, unreadOnly);
     }
 
     @Override

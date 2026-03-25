@@ -52,6 +52,29 @@ class GmailAdapterTest {
         assertEquals("Subject Line", result.subject());
         assertEquals("john@example.com", result.from());
         assertEquals("this is a snippet", result.snippet().toLowerCase());
+        assertEquals(true, result.isRead());
+    }
+
+    @Test
+    void shouldMapGoogleMessageToDomainDtoUnread() {
+        // Arrange
+        Message mockMsg = new Message()
+                .setId("test-id-2")
+                .setSnippet("This is an unread snippet")
+                .setLabelIds(List.of("UNREAD", "INBOX"))
+                .setPayload(new MessagePart()
+                        .setHeaders(List.of(
+                                new MessagePartHeader().setName("Subject").setValue("Unread Subject"),
+                                new MessagePartHeader().setName("From").setValue("Alice <alice@example.com>"),
+                                new MessagePartHeader().setName("Date").setValue("Wed, 10 Mar 2026 23:00:00 +0000"))));
+
+        // Act
+        EmailMessage result = gmailAdapter.mapToDomain(mockMsg);
+
+        // Assert
+        assertNotNull(result);
+        assertEquals("test-id-2", result.id());
+        assertEquals(false, result.isRead());
     }
 
     @Test

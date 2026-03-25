@@ -38,6 +38,7 @@ public class SecurityConfig {
                                                 // All other requests require authentication
                                                 .anyRequest().authenticated())
                                 .oauth2Login(oauth2 -> oauth2
+                                                .loginPage("/oauth2/authorization/google")
                                                 .successHandler(oAuth2LoginSuccessHandler))
                                 .csrf(csrf -> csrf
                                                 // Disable CSRF for WebSocket and API endpoints

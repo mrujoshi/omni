@@ -26,10 +26,11 @@ public class EmailTools {
 
     @Tool(description = "Fetch the latest emails from the user's inbox. Returns a summary of emails with subject, from, and snippet. Use this to count emails or show inbox contents.")
     public Map<String, String> fetchInbox(
-            @ToolParam(description = "Maximum number of emails to fetch, defaults to 50", required = false) Object limit) {
+            @ToolParam(description = "Maximum number of emails to fetch, defaults to 50", required = false) Object limit,
+            @ToolParam(description = "If true, fetches only unread emails. If false, fetches only read emails. If not provided, fetches both.", required = false) Boolean unreadOnly) {
         try {
             int effectiveLimit = parseLimit(limit);
-            List<EmailMessage> emails = emailService.fetchInbox(effectiveLimit);
+            List<EmailMessage> emails = emailService.fetchInbox(effectiveLimit, unreadOnly);
 
             if (emails.isEmpty()) {
                 return Map.of("count", "0", "result", "The inbox is empty. There are 0 emails.");
@@ -43,6 +44,7 @@ public class EmailTools {
                 sb.append("Subject: ").append(email.subject() != null ? email.subject() : "(no subject)");
                 sb.append(" | From: ").append(email.from() != null ? email.from() : "unknown");
                 sb.append(" | Snippet: ").append(email.snippet() != null ? email.snippet() : "");
+                sb.append(" | Status: ").append(email.isRead() ? "Read" : "Unread");
                 sb.append("\n");
             }
             return Map.of("count", String.valueOf(emails.size()), "result", sb.toString());
@@ -70,6 +72,7 @@ public class EmailTools {
                 sb.append("Subject: ").append(email.subject() != null ? email.subject() : "(no subject)");
                 sb.append(" | From: ").append(email.from() != null ? email.from() : "unknown");
                 sb.append(" | Snippet: ").append(email.snippet() != null ? email.snippet() : "");
+                sb.append(" | Status: ").append(email.isRead() ? "Read" : "Unread");
                 sb.append("\n");
             }
             return Map.of("count", String.valueOf(emails.size()), "result", sb.toString());
