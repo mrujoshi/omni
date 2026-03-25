@@ -36,6 +36,9 @@ public class Message {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "tool_call_id")
+    private String toolCallId;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();

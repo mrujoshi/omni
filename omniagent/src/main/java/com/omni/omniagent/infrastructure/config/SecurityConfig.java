@@ -5,9 +5,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 /**
  * Spring Security configuration with OAuth2/OIDC login.
@@ -42,7 +45,11 @@ public class SecurityConfig {
                                                 .successHandler(oAuth2LoginSuccessHandler))
                                 .csrf(csrf -> csrf
                                                 // Disable CSRF for WebSocket and API endpoints
-                                                .ignoringRequestMatchers("/ws-chat/**", "/api/**"));
+                                                .ignoringRequestMatchers("/ws-chat/**", "/api/**"))
+                                .exceptionHandling(exceptions -> exceptions
+                                                .defaultAuthenticationEntryPointFor(
+                                                                new org.springframework.security.web.authentication.HttpStatusEntryPoint(org.springframework.http.HttpStatus.UNAUTHORIZED),
+                                                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/**")));
 
                 return http.build();
         }

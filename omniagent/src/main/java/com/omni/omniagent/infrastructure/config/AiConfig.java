@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 
 import com.omni.omniagent.infrastructure.ai.EmailTools;
+import com.omni.omniagent.infrastructure.ai.PersistentChatMemory;
 import com.omni.omniagent.infrastructure.ai.PiiFilterAdvisor;
 
 /**
@@ -58,13 +59,14 @@ public class AiConfig {
         public ChatClient chatClient(
                         VertexAiGeminiChatModel geminiChatModel,
                         PiiFilterAdvisor piiFilterAdvisor,
-                        EmailTools emailTools) {
+                        EmailTools emailTools,
+                        PersistentChatMemory persistentChatMemory) {
 
                 return ChatClient.builder(geminiChatModel)
                                 .defaultSystem(SYSTEM_PROMPT)
                                 .defaultTools(emailTools)
                                 .defaultAdvisors(
-                                                new MessageChatMemoryAdvisor(new InMemoryChatMemory()),
+                                                new MessageChatMemoryAdvisor(persistentChatMemory),
                                                 piiFilterAdvisor)
                                 .build();
         }

@@ -7,5 +7,6 @@ package com.omni.omniagent.domain.model;
 public enum MessageRole {
     USER,
     ASSISTANT,
-    TOOL
+    TOOL,
+    SYSTEM
 }
