@@ -25,7 +25,7 @@ public class DefaultSecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .anyRequest().permitAll())
                 .csrf(csrf -> csrf
-                        .ignoringRequestMatchers("/ws-chat/**", "/api/**"));
+                        .ignoringRequestMatchers("/ws-agent/**", "/api/**"));
 
         return http.build();
     }

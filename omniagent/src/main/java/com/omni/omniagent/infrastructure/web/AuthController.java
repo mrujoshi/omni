@@ -1,5 +1,7 @@
 package com.omni.omniagent.infrastructure.web;
 
+import com.omni.omniagent.domain.repository.MailProviderRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.oauth2.core.user.OAuth2User;
@@ -15,7 +17,10 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/v1/auth")
+@RequiredArgsConstructor
 public class AuthController {
+
+    private final MailProviderRepository mailProviderRepository;
 
     /**
      * Returns the currently authenticated user's information.
@@ -75,5 +80,15 @@ public class AuthController {
         }
 
         return status;
+    }
+
+    /**
+     * Returns the list of available mail providers.
+     */
+    @GetMapping("/providers")
+    public java.util.List<String> getProviders() {
+        return mailProviderRepository.findAll().stream()
+                .map(com.omni.omniagent.domain.model.MailProvider::getId)
+                .toList();
     }
 }

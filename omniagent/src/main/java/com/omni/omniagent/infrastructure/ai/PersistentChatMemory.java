@@ -3,6 +3,7 @@ package com.omni.omniagent.infrastructure.ai;
 import com.omni.omniagent.domain.model.Conversation;
 import com.omni.omniagent.domain.model.Message;
 import com.omni.omniagent.domain.model.MessageRole;
+import com.omni.omniagent.domain.model.User;
 import com.omni.omniagent.domain.repository.ConversationRepository;
 import com.omni.omniagent.domain.repository.MessageRepository;
 import com.omni.omniagent.domain.repository.UserRepository;
@@ -14,9 +15,13 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.security.core.userdetails.UserDetails;
+import java.util.UUID;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -41,7 +46,7 @@ public class PersistentChatMemory implements ChatMemory {
     @Transactional
     public void add(String conversationId, List<org.springframework.ai.chat.messages.Message> messages) {
         log.debug("Adding {} messages to conversation {}", messages.size(), conversationId);
-        
+
         UUID convUuid = resolveConversationId(conversationId);
         Conversation conversation = conversationRepository.findById(convUuid)
                 .orElseThrow(() -> new IllegalArgumentException("Conversation not found: " + convUuid));
@@ -51,7 +56,7 @@ public class PersistentChatMemory implements ChatMemory {
             entity.setConversation(conversation);
             entity.setContent(message.getText());
             entity.setRole(mapToDomainRole(message.getMessageType()));
-            
+
             if (message instanceof ToolResponseMessage toolMsg) {
                 if (!toolMsg.getResponses().isEmpty()) {
                     entity.setToolCallId(toolMsg.getResponses().get(0).id());
@@ -66,12 +71,12 @@ public class PersistentChatMemory implements ChatMemory {
     @Transactional(readOnly = true)
     public List<org.springframework.ai.chat.messages.Message> get(String conversationId, int lastN) {
         log.debug("Retrieving last {} messages for conversation {}", lastN, conversationId);
-        
+
         UUID convUuid = resolveConversationId(conversationId);
         Pageable pageable = PageRequest.of(0, lastN, Sort.by("createdAt").descending());
-        
+
         List<Message> entities = messageRepository.findByConversationId(convUuid, pageable);
-        
+
         List<Message> chronologicalEntities = new ArrayList<>(entities);
         Collections.reverse(chronologicalEntities);
 
@@ -102,8 +107,13 @@ public class PersistentChatMemory implements ChatMemory {
 
     private UUID getOrCreateDefaultConversation() {
         String email = getAuthenticatedUserEmail();
-        com.omni.omniagent.domain.model.User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new IllegalStateException("User not found: " + email));
+        if (email == null || email.isBlank()) {
+            throw new IllegalStateException(
+                    "No authenticated user found in SecurityContext. " +
+                    "Ensure the WebSocket CONNECT frame carries a valid session/token.");
+        }
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalStateException("User not found for email: " + email));
 
         List<Conversation> existing = conversationRepository.findByUserIdOrderByUpdatedAtDesc(user.getId());
         if (!existing.isEmpty()) {
@@ -117,22 +127,30 @@ public class PersistentChatMemory implements ChatMemory {
     }
 
     private String getAuthenticatedUserEmail() {
-        Authentication authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()) {
-            throw new IllegalStateException("No authenticated user for persistent chat memory");
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getPrincipal())) {
+            log.warn("No authenticated user found in SecurityContext.");
+            return null;
         }
 
         Object principal = authentication.getPrincipal();
-        if (principal instanceof org.springframework.security.oauth2.core.oidc.user.OidcUser oidcUser) {
+
+        if (principal instanceof OidcUser oidcUser) {
             return oidcUser.getEmail();
-        } else if (principal instanceof org.springframework.security.oauth2.core.user.OAuth2User oauth2User) {
-            Object email = oauth2User.getAttribute("email");
-            return email != null ? email.toString() : null;
+        } else if (principal instanceof OAuth2User oauth2User) {
+            String email = oauth2User.getAttribute("email");
+            if (email == null) {
+                email = oauth2User.getAttribute("preferred_username");
+            }
+            return email;
+        } else if (principal instanceof UserDetails ud) {
+            return ud.getUsername();
         } else if (principal instanceof String s) {
             return s;
-        } else if (principal instanceof org.springframework.security.core.userdetails.UserDetails ud) {
-            return ud.getUsername();
         }
+
+        log.warn("Could not extract email from principal: {}", principal);
         return principal.toString();
     }
 
@@ -149,7 +167,9 @@ public class PersistentChatMemory implements ChatMemory {
         return switch (entity.getRole()) {
             case USER -> new UserMessage(entity.getContent());
             case ASSISTANT -> new AssistantMessage(entity.getContent());
-            case TOOL -> new ToolResponseMessage(List.of(new ToolResponseMessage.ToolResponse(entity.getToolCallId(), null, entity.getContent())), Collections.emptyMap());
+            case TOOL -> new ToolResponseMessage(
+                    List.of(new ToolResponseMessage.ToolResponse(entity.getToolCallId(), null, entity.getContent())),
+                    Collections.emptyMap());
             case SYSTEM -> new SystemMessage(entity.getContent());
         };
     }

@@ -36,10 +36,17 @@ public class EmailServiceImpl implements EmailService {
     }
 
     @Override
-    public List<EmailMessage> searchEmails(String query) {
+    public List<EmailMessage> searchEmails(com.omni.omniagent.domain.model.SearchCriteria criteria) {
         MailProvider provider = getPrimaryProvider();
         String accessToken = getAccessTokenForCurrentUser();
-        return provider.searchEmails(accessToken, query);
+        return provider.searchEmails(accessToken, criteria);
+    }
+
+    @Override
+    public void batchDelete(List<String> messageIds) {
+        MailProvider provider = getPrimaryProvider();
+        String accessToken = getAccessTokenForCurrentUser();
+        provider.batchDelete(accessToken, messageIds);
     }
 
     @Override

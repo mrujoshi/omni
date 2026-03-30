@@ -16,8 +16,8 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
@@ -123,10 +123,10 @@ class EmailServiceTest {
                 .id("2")
                 .subject("Search Result")
                 .build();
-        when(mailProvider.searchEmails(anyString(), anyString())).thenReturn(List.of(msg));
+        when(mailProvider.searchEmails(anyString(), any(com.omni.omniagent.domain.model.SearchCriteria.class))).thenReturn(List.of(msg));
 
         // When
-        List<EmailMessage> result = emailService.searchEmails("query");
+        List<EmailMessage> result = emailService.searchEmails(com.omni.omniagent.domain.model.SearchCriteria.builder().body("query").build());
 
         // Then
         assertNotNull(result);

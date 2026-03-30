@@ -34,8 +34,8 @@ public class SecurityConfig {
                                                 // Public endpoints
                                                 .requestMatchers(
                                                                 "/actuator/**",
-                                                                "/ws-chat/**",
                                                                 "/api/v1/auth/status",
+                                                                "/api/v1/auth/providers",
                                                                 "/error")
                                                 .permitAll()
                                                 // All other requests require authentication
@@ -45,7 +45,7 @@ public class SecurityConfig {
                                                 .successHandler(oAuth2LoginSuccessHandler))
                                 .csrf(csrf -> csrf
                                                 // Disable CSRF for WebSocket and API endpoints
-                                                .ignoringRequestMatchers("/ws-chat/**", "/api/**"))
+                                                .ignoringRequestMatchers("/ws-agent/**", "/api/**"))
                                 .exceptionHandling(exceptions -> exceptions
                                                 .defaultAuthenticationEntryPointFor(
                                                                 new org.springframework.security.web.authentication.HttpStatusEntryPoint(org.springframework.http.HttpStatus.UNAUTHORIZED),

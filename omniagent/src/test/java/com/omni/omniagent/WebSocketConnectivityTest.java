@@ -41,7 +41,7 @@ class WebSocketConnectivityTest {
 
     @Test
     void shouldConnectToWebSocketEndpoint() throws Exception {
-        String url = "ws://localhost:" + port + "/ws-chat";
+        String url = "ws://localhost:" + port + "/ws-agent";
 
         CompletableFuture<StompSession> completableFuture = stompClient
                 .connectAsync(url, new StompSessionHandlerAdapter() {

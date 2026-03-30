@@ -29,9 +29,14 @@ public interface MailProvider {
     java.util.List<com.omni.omniagent.domain.model.EmailMessage> fetchInbox(String accessToken, int limit, Boolean unreadOnly);
 
     /**
-     * Searches emails.
+     * Searches emails using structured criteria.
      */
-    java.util.List<com.omni.omniagent.domain.model.EmailMessage> searchEmails(String accessToken, String query);
+    java.util.List<com.omni.omniagent.domain.model.EmailMessage> searchEmails(String accessToken, com.omni.omniagent.domain.model.SearchCriteria criteria);
+
+    /**
+     * Batch deletes (moves to trash) a list of messages.
+     */
+    void batchDelete(String accessToken, java.util.List<String> messageIds);
 
     /**
      * Creates a draft.

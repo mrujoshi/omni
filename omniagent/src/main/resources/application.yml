@@ -5,7 +5,7 @@ spring:
 
     name: omniagent
   datasource:
-    url: jdbc:postgresql://localhost:5433/omniagent
+    url: jdbc:postgresql://localhost:5433/omniagent?sslmode=disable #?sslmode=disable is only for local remove it in production
     username: ${DB_USERNAME:omniagent}
     password: ${DB_PASSWORD:Logixal@123}
   jpa:
@@ -31,6 +31,7 @@ spring:
               model: gemini-2.5-flash
               temperature: 0.7
 app:
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}
   master-key: ${APP_MASTER_KEY:default-dev-master-key-32chars!}
   ai:
     provider: ${AI_PROVIDER:google-ai} # options: openai, google-ai

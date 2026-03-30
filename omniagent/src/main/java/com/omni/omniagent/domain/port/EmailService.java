@@ -27,7 +27,13 @@ public interface EmailService {
      * @param query the search query (e.g. "from:boss", "subject:urgent")
      * @return a list of matching EmailMessage DTOs
      */
-    List<EmailMessage> searchEmails(String query);
+    /**
+     * Searches for emails matching the given criteria.
+     *
+     * @param criteria the search criteria
+     * @return a list of matching EmailMessage DTOs
+     */
+    java.util.List<com.omni.omniagent.domain.model.EmailMessage> searchEmails(com.omni.omniagent.domain.model.SearchCriteria criteria);
 
     /**
      * Creates a draft email.
@@ -36,7 +42,14 @@ public interface EmailService {
      * @param body the draft content
      * @return the created EmailMessage (draft)
      */
-    EmailMessage createDraft(String to, String body);
+    com.omni.omniagent.domain.model.EmailMessage createDraft(String to, String body);
+
+    /**
+     * Batch deletes (moves to trash) a list of messages.
+     *
+     * @param messageIds list of message IDs to delete
+     */
+    void batchDelete(java.util.List<String> messageIds);
 
     /**
      * Stage 1: Calculate how many emails match the category for deletion.
