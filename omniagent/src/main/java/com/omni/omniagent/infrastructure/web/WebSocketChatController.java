@@ -1,5 +1,7 @@
 package com.omni.omniagent.infrastructure.web;
 
+import com.omni.omniagent.application.service.AiResponseProcessor;
+import com.omni.omniagent.infrastructure.security.RateLimitInterceptor;
 import com.omni.omniagent.infrastructure.web.dto.WebSocketChatMessage;
 import com.omni.omniagent.infrastructure.web.dto.WebSocketChatResponse;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +19,8 @@ import java.security.Principal;
 /**
  * WebSocket controller for real-time AI chat.
  * Handles incoming messages and streams status/responses back to the user.
+ *
+ * Includes rate limiting (via shared Bucket4j buckets) and AI refusal detection.
  */
 @Controller
 @RequiredArgsConstructor
@@ -25,6 +29,8 @@ public class WebSocketChatController {
 
     private final ChatClient chatClient;
     private final SimpMessagingTemplate messagingTemplate;
+    private final RateLimitInterceptor rateLimitInterceptor;
+    private final AiResponseProcessor aiResponseProcessor;
 
     @MessageMapping("/chat/{sessionId}")
     public void handleChat(WebSocketChatMessage message,
@@ -48,6 +54,19 @@ public class WebSocketChatController {
 
         log.info("Received message for session {} from user {}: {}", sessionId, user, message.getContent());
 
+        // ── Rate Limiting ──────────────────────────────────────────────────
+        if (!rateLimitInterceptor.tryConsume(user)) {
+            log.warn("RATE_LIMIT_EXCEEDED (WebSocket): User {} exceeded the rate limit", user);
+            messagingTemplate.convertAndSend(destination,
+                WebSocketChatResponse.builder()
+                    .role("assistant")
+                    .status("ERROR")
+                    .errorCode("RATE_LIMITED")
+                    .message("You're sending messages too fast. Please wait a few seconds.")
+                    .build());
+            return;
+        }
+
         // Send Initial Thinking Status
         messagingTemplate.convertAndSend(destination,
             WebSocketChatResponse.builder()
@@ -63,6 +82,9 @@ public class WebSocketChatController {
                     .call()
                     .content();
 
+            // ── AI Refusal Detection ───────────────────────────────────────
+            response = aiResponseProcessor.processResponse(response);
+
             // Send Final Response
             messagingTemplate.convertAndSend(destination,
                 WebSocketChatResponse.builder()
@@ -73,15 +95,57 @@ public class WebSocketChatController {
 
         } catch (Exception e) {
             log.error("Error processing AI chat", e);
+
+            // ── Detect OAuth expiry from upstream errors ────────────────────
+            String errorCode = "INTERNAL_ERROR";
+            String errorMessage = "I'm sorry, I encountered an error while processing your request.";
+
+            if (isAuthError(e)) {
+                errorCode = "REAUTH_REQUIRED";
+                errorMessage = "Your Google/Outlook session expired. Please log in again.";
+                log.error("CRITICAL: OAuth expired for user {} during WebSocket chat", user);
+            } else if (isProviderThrottle(e)) {
+                errorCode = "PROVIDER_THROTTLED";
+                errorMessage = "We're experiencing high demand. Please try again in 30 seconds.";
+                log.warn("External API rate limit hit during WebSocket chat for user {}", user);
+            }
+
             messagingTemplate.convertAndSend(destination,
                 WebSocketChatResponse.builder()
                     .role("assistant")
-                    .status("READY")
-                    .finalResponse("I'm sorry, I encountered an error while processing your request.")
+                    .status("ERROR")
+                    .errorCode(errorCode)
+                    .message(errorMessage)
+                    .finalResponse(errorMessage)
                     .build());
         } finally {
             // Clean up so pooled threads don't leak security context between requests.
             SecurityContextHolder.clearContext();
         }
+    }
+
+    /**
+     * Detect 401-class errors that indicate an OAuth token has expired.
+     */
+    private boolean isAuthError(Throwable e) {
+        String msg = e.getMessage() != null ? e.getMessage().toLowerCase() : "";
+        if (msg.contains("401") || msg.contains("unauthorized") || msg.contains("token expired")
+                || msg.contains("invalid_grant") || msg.contains("token has been revoked")) {
+            return true;
+        }
+        // Check cause chain
+        return e.getCause() != null && e.getCause() != e && isAuthError(e.getCause());
+    }
+
+    /**
+     * Detect 429-class errors from upstream providers (OpenAI, Google).
+     */
+    private boolean isProviderThrottle(Throwable e) {
+        String msg = e.getMessage() != null ? e.getMessage().toLowerCase() : "";
+        if (msg.contains("429") || msg.contains("rate limit") || msg.contains("too many requests")
+                || msg.contains("quota exceeded")) {
+            return true;
+        }
+        return e.getCause() != null && e.getCause() != e && isProviderThrottle(e.getCause());
     }
 }

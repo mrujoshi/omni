@@ -1,12 +1,53 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { useAgentSocket } from '../hooks/useAgentSocket';
 import { ThoughtProcess } from './ThoughtProcess';
+import { ToastContainer, ToastData } from './Toast';
 import ReactMarkdown from 'react-markdown';
 import { Send, Bot, User, MailOpen, Sparkles, LogOut } from 'lucide-react';
 
+/** Maps backend error codes to user-friendly toast data */
+function errorCodeToToast(code: string, message: string): Omit<ToastData, 'id'> {
+  switch (code) {
+    case 'RATE_LIMITED':
+      return {
+        severity: 'warning',
+        title: 'Slow down!',
+        message: message || "You're sending messages too fast. Wait a few seconds.",
+        autoDismissMs: 5000,
+      };
+    case 'REAUTH_REQUIRED':
+      return {
+        severity: 'error',
+        title: 'Session Expired',
+        message: message || 'Your session expired. Please log in again.',
+        action: {
+          label: 'Log in',
+          onClick: () => (window.location.href = '/oauth2/authorization/google'),
+        },
+        autoDismissMs: 15000,
+      };
+    case 'PROVIDER_THROTTLED':
+      return {
+        severity: 'info',
+        title: 'High Demand',
+        message: message || "We're experiencing high demand. Please try again in 30 seconds.",
+        autoDismissMs: 8000,
+      };
+    default:
+      return {
+        severity: 'error',
+        title: 'Something went wrong',
+        message: message || 'An unexpected error occurred. Please try again.',
+        autoDismissMs: 6000,
+      };
+  }
+}
+
 export default function ChatWindow() {
-  const { messages, status, progressMsg, sendMessage } = useAgentSocket('user-session-123');
+  const { messages, status, progressMsg, sendMessage, errorInfo, clearError } =
+    useAgentSocket('user-session-123');
   const [input, setInput] = useState('');
+  const [toasts, setToasts] = useState<ToastData[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -16,6 +57,22 @@ export default function ChatWindow() {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, progressMsg]);
+
+  // ── Show toast when errorInfo changes ─────────────────────────────
+  useEffect(() => {
+    if (errorInfo) {
+      const toastData: ToastData = {
+        id: `${errorInfo.code}-${Date.now()}`,
+        ...errorCodeToToast(errorInfo.code, errorInfo.message),
+      };
+      setToasts((prev) => [...prev, toastData]);
+      clearError();
+    }
+  }, [errorInfo, clearError]);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
 
   const handleSend = () => {
     if (!input.trim() || status === 'THINKING' || status === 'EXECUTING') return;
@@ -29,6 +86,9 @@ export default function ChatWindow() {
   return (
     /* Outer centering shell */
     <div className="w-full max-w-2xl mx-auto h-[90vh] min-h-[500px] max-h-[820px] flex flex-col">
+
+      {/* ── Toast notifications ─────────────────────────────────────── */}
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
       {/* ── Glass card container ─────────────────────────────────────────── */}
       <div className="relative glass rounded-3xl overflow-hidden shadow-2xl shadow-black/60 flex flex-col flex-1">

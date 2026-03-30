@@ -15,7 +15,8 @@ import lombok.NoArgsConstructor;
 public class WebSocketChatResponse {
     private String role;
     private String content;
-    private String status; // IDLE, THINKING, EXECUTING, READY
+    private String status; // IDLE, THINKING, EXECUTING, READY, ERROR
     private String message;
     private String finalResponse;
+    private String errorCode; // RATE_LIMITED, REAUTH_REQUIRED, PROVIDER_THROTTLED, INTERNAL_ERROR
 }

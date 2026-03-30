@@ -6,13 +6,19 @@ export interface Message {
   content: string;
 }
 
-export type AgentStatus = 'IDLE' | 'THINKING' | 'EXECUTING' | 'READY';
+export type AgentStatus = 'IDLE' | 'THINKING' | 'EXECUTING' | 'READY' | 'ERROR';
+
+export interface ErrorInfo {
+  code: string;
+  message: string;
+}
 
 export const useAgentSocket = (sessionId: string) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [status, setStatus] = useState<AgentStatus>('IDLE');
   const [progressMsg, setProgressMsg] = useState('');
   const [stompClient, setStompClient] = useState<Client | null>(null);
+  const [errorInfo, setErrorInfo] = useState<ErrorInfo | null>(null);
 
   useEffect(() => {
     const client = new Client({
@@ -28,6 +34,18 @@ export const useAgentSocket = (sessionId: string) => {
           const update = JSON.parse(message.body);
           setStatus(update.status);
           setProgressMsg(update.message || update.progressMsg || '');
+
+          // ── Error handling ──────────────────────────────────────────
+          if (update.errorCode) {
+            setErrorInfo({
+              code: update.errorCode,
+              message: update.message || 'An error occurred.',
+            });
+            // For rate-limit and provider-throttle, reset to IDLE so the user can retry
+            if (update.errorCode !== 'REAUTH_REQUIRED') {
+              setStatus('IDLE');
+            }
+          }
           
           if (update.status === 'READY' && update.finalResponse) {
             setMessages(prev => [...prev, { role: 'assistant', content: update.finalResponse }]);
@@ -51,6 +69,9 @@ export const useAgentSocket = (sessionId: string) => {
 
   const sendMessage = useCallback((content: string) => {
     if (stompClient?.connected) {
+      // Clear any previous error
+      setErrorInfo(null);
+
       // Optimistic UI
       setMessages(prev => [...prev, { role: 'user', content }]);
       
@@ -65,5 +86,9 @@ export const useAgentSocket = (sessionId: string) => {
     }
   }, [stompClient, sessionId]);
 
-  return { messages, status, progressMsg, sendMessage };
+  const clearError = useCallback(() => {
+    setErrorInfo(null);
+  }, []);
+
+  return { messages, status, progressMsg, sendMessage, errorInfo, clearError };
 };
