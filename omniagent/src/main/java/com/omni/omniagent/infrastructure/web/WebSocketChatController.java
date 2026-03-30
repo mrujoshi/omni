@@ -1,6 +1,8 @@
 package com.omni.omniagent.infrastructure.web;
 
 import com.omni.omniagent.application.service.AiResponseProcessor;
+import com.omni.omniagent.domain.model.Conversation;
+import com.omni.omniagent.domain.repository.ConversationRepository;
 import com.omni.omniagent.infrastructure.security.RateLimitInterceptor;
 import com.omni.omniagent.infrastructure.web.dto.WebSocketChatMessage;
 import com.omni.omniagent.infrastructure.web.dto.WebSocketChatResponse;
@@ -15,6 +17,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 
 import java.security.Principal;
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * WebSocket controller for real-time AI chat.
@@ -31,6 +35,7 @@ public class WebSocketChatController {
     private final SimpMessagingTemplate messagingTemplate;
     private final RateLimitInterceptor rateLimitInterceptor;
     private final AiResponseProcessor aiResponseProcessor;
+    private final ConversationRepository conversationRepository;
 
     @MessageMapping("/chat/{sessionId}")
     public void handleChat(WebSocketChatMessage message,
@@ -53,6 +58,9 @@ public class WebSocketChatController {
         String destination = "/topic/progress/" + sessionId;
 
         log.info("Received message for session {} from user {}: {}", sessionId, user, message.getContent());
+
+        // ── Auto-title: update conversation title from first message ───────
+        autoTitleConversation(sessionId, message.getContent());
 
         // ── Rate Limiting ──────────────────────────────────────────────────
         if (!rateLimitInterceptor.tryConsume(user)) {
@@ -147,5 +155,32 @@ public class WebSocketChatController {
             return true;
         }
         return e.getCause() != null && e.getCause() != e && isProviderThrottle(e.getCause());
+    }
+
+    /**
+     * Auto-title a conversation from the user's first message.
+     * Only updates if the title is still the default placeholder.
+     */
+    private void autoTitleConversation(String sessionId, String messageContent) {
+        try {
+            UUID convId = UUID.fromString(sessionId);
+            Optional<Conversation> optConv = conversationRepository.findById(convId);
+            if (optConv.isPresent()) {
+                Conversation conv = optConv.get();
+                String currentTitle = conv.getTitle();
+                if (currentTitle == null || currentTitle.equals("New Conversation")
+                        || currentTitle.equals("Default Conversation")) {
+                    String newTitle = messageContent.length() > 50
+                            ? messageContent.substring(0, 50) + "…"
+                            : messageContent;
+                    conv.setTitle(newTitle);
+                    conversationRepository.save(conv);
+                    log.debug("Auto-titled conversation {} → '{}'", convId, newTitle);
+                }
+            }
+        } catch (IllegalArgumentException e) {
+            // sessionId is not a valid UUID (e.g., legacy hardcoded session IDs) — skip
+            log.debug("Skipping auto-title for non-UUID session: {}", sessionId);
+        }
     }
 }

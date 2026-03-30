@@ -3,7 +3,7 @@ import { useAgentSocket } from '../hooks/useAgentSocket';
 import { ThoughtProcess } from './ThoughtProcess';
 import { ToastContainer, ToastData } from './Toast';
 import ReactMarkdown from 'react-markdown';
-import { Send, Bot, User, MailOpen, Sparkles, LogOut } from 'lucide-react';
+import { Send, Bot, User, MailOpen, Sparkles, LogOut, PanelLeftOpen, MessageCircle } from 'lucide-react';
 
 /** Maps backend error codes to user-friendly toast data */
 function errorCodeToToast(code: string, message: string): Omit<ToastData, 'id'> {
@@ -43,9 +43,15 @@ function errorCodeToToast(code: string, message: string): Omit<ToastData, 'id'> 
   }
 }
 
-export default function ChatWindow() {
+interface ChatWindowProps {
+  activeConversationId: string | null;
+  onToggleSidebar: () => void;
+  isSidebarCollapsed: boolean;
+}
+
+export default function ChatWindow({ activeConversationId, onToggleSidebar, isSidebarCollapsed }: ChatWindowProps) {
   const { messages, status, progressMsg, sendMessage, errorInfo, clearError } =
-    useAgentSocket('user-session-123');
+    useAgentSocket(activeConversationId);
   const [input, setInput] = useState('');
   const [toasts, setToasts] = useState<ToastData[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -75,7 +81,7 @@ export default function ChatWindow() {
   }, []);
 
   const handleSend = () => {
-    if (!input.trim() || status === 'THINKING' || status === 'EXECUTING') return;
+    if (!input.trim() || status === 'THINKING' || status === 'EXECUTING' || !activeConversationId) return;
     sendMessage(input.trim());
     setInput('');
     inputRef.current?.focus();
@@ -85,7 +91,7 @@ export default function ChatWindow() {
 
   return (
     /* Outer centering shell */
-    <div className="w-full max-w-2xl mx-auto h-[90vh] min-h-[500px] max-h-[820px] flex flex-col">
+    <div className="w-full flex-1 h-[90vh] min-h-[500px] max-h-[820px] flex flex-col transition-all duration-300">
 
       {/* ── Toast notifications ─────────────────────────────────────── */}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
@@ -104,6 +110,17 @@ export default function ChatWindow() {
                            border-b border-white/[0.05] bg-white/[0.02]">
           {/* Left: brand */}
           <div className="flex items-center gap-3">
+            {/* Sidebar toggle button (visible if sidebar is collapsed) */}
+            {isSidebarCollapsed && (
+              <button
+                onClick={onToggleSidebar}
+                className="p-1.5 mr-1 rounded-lg text-slate-500 hover:text-slate-300
+                           hover:bg-white/[0.06] transition-colors"
+              >
+                <PanelLeftOpen size={18} />
+              </button>
+            )}
+
             <div className="w-9 h-9 rounded-xl flex items-center justify-center
                             bg-gradient-to-br from-indigo-500 to-violet-600
                             shadow-md shadow-indigo-500/30 ring-1 ring-white/10">
@@ -143,13 +160,17 @@ export default function ChatWindow() {
         {/* ── Message Feed ────────────────────────────────────────────────── */}
         <main
           ref={scrollRef}
-          className="flex-1 overflow-y-auto px-5 py-5 space-y-5 scroll-smooth"
+          className="flex-1 overflow-y-auto px-5 py-5 space-y-5 scroll-smooth custom-scrollbar"
         >
-          {/* Empty state */}
-          {messages.length === 0 && (
-            <div className="h-full flex flex-col items-center justify-center
-                            text-center space-y-6 py-10 select-none">
-              {/* Big logo */}
+          {!activeConversationId ? (
+            /* Not Selected State */
+            <div className="h-full flex flex-col items-center justify-center text-center space-y-4">
+              <MessageCircle size={40} className="text-slate-700 opacity-20" />
+              <p className="text-slate-500 text-sm italic">Select or create a chat to begin</p>
+            </div>
+          ) : messages.length === 0 ? (
+            /* Selected but Empty State */
+            <div className="h-full flex flex-col items-center justify-center text-center space-y-6 py-10 select-none">
               <div className="relative">
                 <div className="absolute inset-0 rounded-3xl bg-indigo-500/20 blur-2xl scale-110" />
                 <div className="relative w-20 h-20 rounded-3xl flex items-center justify-center
@@ -166,7 +187,6 @@ export default function ChatWindow() {
                 </p>
               </div>
 
-              {/* Quick action chips */}
               <div className="flex flex-wrap gap-2 justify-center max-w-sm">
                 {[
                   { label: '📬 Show last 5 emails', prompt: 'Show me the last 5 emails from my inbox' },
@@ -186,57 +206,55 @@ export default function ChatWindow() {
                 ))}
               </div>
             </div>
-          )}
+          ) : (
+            /* Active Message List */
+            <>
+              {messages.map((m, i) => {
+                const isUser = m.role === 'user';
+                return (
+                  <div
+                    key={i}
+                    className={`flex gap-2.5 msg-enter ${isUser ? 'justify-end' : 'justify-start'}`}
+                  >
+                    {!isUser && (
+                      <div className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center
+                                      bg-gradient-to-br from-indigo-500/30 to-violet-500/30
+                                      border border-indigo-500/30 ring-2 ring-indigo-500/10 self-end">
+                        <Bot size={15} className="text-indigo-300" />
+                      </div>
+                    )}
 
-          {/* Messages */}
-          {messages.map((m, i) => {
-            const isUser = m.role === 'user';
-            return (
-              <div
-                key={i}
-                className={`flex gap-2.5 msg-enter ${isUser ? 'justify-end' : 'justify-start'}`}
-              >
-                {/* Bot avatar — left */}
-                {!isUser && (
-                  <div className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center
-                                  bg-gradient-to-br from-indigo-500/30 to-violet-500/30
-                                  border border-indigo-500/30 ring-2 ring-indigo-500/10 self-end">
-                    <Bot size={15} className="text-indigo-300" />
-                  </div>
-                )}
+                    <div className={`max-w-[78%] ${isUser ? 'items-end' : 'items-start'} flex flex-col gap-1`}>
+                      <div className={`px-4 py-3 text-sm leading-relaxed shadow-lg ${
+                        isUser
+                          ? 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white rounded-2xl rounded-br-sm shadow-indigo-500/20'
+                          : 'glass rounded-2xl rounded-bl-sm text-slate-200 shadow-black/30'
+                      }`}>
+                        {isUser ? (
+                          <p>{m.content}</p>
+                        ) : (
+                          <div className="ai-prose">
+                            <ReactMarkdown>{m.content}</ReactMarkdown>
+                          </div>
+                        )}
+                      </div>
+                    </div>
 
-                {/* Bubble */}
-                <div className={`max-w-[78%] ${isUser ? 'items-end' : 'items-start'} flex flex-col gap-1`}>
-                  <div className={`px-4 py-3 text-sm leading-relaxed shadow-lg ${
-                    isUser
-                      ? 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white rounded-2xl rounded-br-sm shadow-indigo-500/20'
-                      : 'glass rounded-2xl rounded-bl-sm text-slate-200 shadow-black/30'
-                  }`}>
-                    {isUser ? (
-                      <p>{m.content}</p>
-                    ) : (
-                      <div className="ai-prose">
-                        <ReactMarkdown>{m.content}</ReactMarkdown>
+                    {isUser && (
+                      <div className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center
+                                      bg-gradient-to-br from-indigo-600 to-violet-600
+                                      shadow-md shadow-indigo-500/30 self-end">
+                        <User size={15} className="text-white" />
                       </div>
                     )}
                   </div>
-                </div>
+                );
+              })}
 
-                {/* User avatar — right */}
-                {isUser && (
-                  <div className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center
-                                  bg-gradient-to-br from-indigo-600 to-violet-600
-                                  shadow-md shadow-indigo-500/30 self-end">
-                    <User size={15} className="text-white" />
-                  </div>
-                )}
-              </div>
-            );
-          })}
-
-          {/* Thinking indicator */}
-          {(status === 'THINKING' || status === 'EXECUTING') && (
-            <ThoughtProcess message={progressMsg || 'OmniAgent is thinking…'} />
+              {(status === 'THINKING' || status === 'EXECUTING') && (
+                <ThoughtProcess message={progressMsg || 'OmniAgent is thinking…'} />
+              )}
+            </>
           )}
         </main>
 
