@@ -4,12 +4,10 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/**
- * DTO for chat responses.
- */
+/** DTO for chat responses. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class ChatResponse {
-    private String response;
+  private String response;
 }

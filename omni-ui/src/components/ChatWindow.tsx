@@ -80,7 +80,8 @@ export default function ChatWindow({ activeConversationId, onToggleSidebar, isSi
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const handleSend = () => {
+  const handleSend = (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!input.trim() || status === 'THINKING' || status === 'EXECUTING' || !activeConversationId) return;
     sendMessage(input.trim());
     setInput('');
@@ -260,12 +261,15 @@ export default function ChatWindow({ activeConversationId, onToggleSidebar, isSi
 
         {/* ── Input Bar ───────────────────────────────────────────────────── */}
         <footer className="flex-shrink-0 px-5 pb-5 pt-3 border-t border-white/[0.05] bg-white/[0.02]">
-          <div className="flex items-center gap-3
+          <form 
+            onSubmit={handleSend}
+            className="flex items-center gap-3
                           bg-white/[0.04] rounded-2xl border border-white/[0.08]
                           px-3 py-2
                           focus-within:border-indigo-500/50
                           focus-within:shadow-[0_0_0_3px_rgba(99,102,241,.12)]
-                          transition-all duration-200">
+                          transition-all duration-200"
+          >
 
             <MailOpen size={17} className="text-slate-600 flex-shrink-0 ml-1" />
 
@@ -277,13 +281,13 @@ export default function ChatWindow({ activeConversationId, onToggleSidebar, isSi
               placeholder="Ask OmniAgent anything about your inbox…"
               value={input}
               onChange={e => setInput(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleSend()}
-              disabled={!isIdle}
+              onKeyDown={e => e.key === 'Enter' && handleSend(e)}
+              disabled={!isIdle || !activeConversationId}
             />
 
             <button
-              onClick={handleSend}
-              disabled={!input.trim() || !isIdle}
+              type="submit"
+              disabled={!input.trim() || !isIdle || !activeConversationId}
               className="flex-shrink-0 w-8 h-8 rounded-xl flex items-center justify-center
                          bg-gradient-to-br from-indigo-500 to-violet-600
                          text-white shadow-md shadow-indigo-500/30
@@ -293,7 +297,7 @@ export default function ChatWindow({ activeConversationId, onToggleSidebar, isSi
             >
               <Send size={14} />
             </button>
-          </div>
+          </form>
 
           <p className="text-center text-[10px] text-slate-700 mt-2.5">
             OmniAgent may make mistakes. Always verify important emails.

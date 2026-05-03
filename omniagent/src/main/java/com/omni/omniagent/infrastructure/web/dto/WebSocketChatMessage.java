@@ -4,13 +4,11 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/**
- * DTO for incoming WebSocket chat messages.
- */
+/** DTO for incoming WebSocket chat messages. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class WebSocketChatMessage {
-    private String content;
-    private String sessionId;
+  private String content;
+  private String sessionId;
 }

@@ -6,29 +6,29 @@ import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.stereotype.Component;
 
 /**
- * Static holder that provides access to the {@link SecretService}
- * from non-Spring contexts (like JPA AttributeConverters).
+ * Static holder that provides access to the {@link SecretService} from non-Spring contexts (like
+ * JPA AttributeConverters).
  */
 @Component
 public class SecretServiceHolder implements ApplicationListener<ContextRefreshedEvent> {
 
-    private static SecretService instance;
+  private static SecretService instance;
 
-    private final SecretService secretService;
+  private final SecretService secretService;
 
-    public SecretServiceHolder(SecretService secretService) {
-        this.secretService = secretService;
+  public SecretServiceHolder(SecretService secretService) {
+    this.secretService = secretService;
+  }
+
+  @Override
+  public void onApplicationEvent(ContextRefreshedEvent event) {
+    instance = secretService;
+  }
+
+  public static SecretService getInstance() {
+    if (instance == null) {
+      throw new IllegalStateException("SecretService has not been initialized.");
     }
-
-    @Override
-    public void onApplicationEvent(ContextRefreshedEvent event) {
-        instance = secretService;
-    }
-
-    public static SecretService getInstance() {
-        if (instance == null) {
-            throw new IllegalStateException("SecretService has not been initialized.");
-        }
-        return instance;
-    }
+    return instance;
+  }
 }

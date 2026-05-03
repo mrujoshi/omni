@@ -9,26 +9,19 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * REST controller for AI chat interactions.
- */
+/** REST controller for AI chat interactions. */
 @RestController
 @RequestMapping("/api/v1/chat")
 @RequiredArgsConstructor
 public class ChatController {
 
-    private final ChatClient chatClient;
+  private final ChatClient chatClient;
 
-    /**
-     * Sends a message to the AI assistant and returns its response.
-     */
-    @PostMapping
-    public ChatResponse chat(@RequestBody ChatRequest request) {
-        String answer = chatClient.prompt()
-                .user(request.getMessage())
-                .call()
-                .content();
+  /** Sends a message to the AI assistant and returns its response. */
+  @PostMapping
+  public ChatResponse chat(@RequestBody ChatRequest request) {
+    String answer = chatClient.prompt().user(request.getMessage()).call().content();
 
-        return new ChatResponse(answer);
-    }
+    return new ChatResponse(answer);
+  }
 }
